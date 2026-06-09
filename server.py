@@ -1,4 +1,3 @@
-import asyncio
 import httpx
 import json
 import logging
@@ -47,25 +46,6 @@ def _restconf_post(path, json_body):
     )
 
     return httpx.post(
-        f"{_args.restconf_url}{path}",
-        headers={"Content-Type": "application/yang-data+json"},
-        json=json_body,
-        auth=_get_auth(),
-        verify=_args.restconf_verify_ssl,
-        timeout=30,
-    )
-
-
-def _restconf_patch(path, json_body):
-    """
-    Make an authenticated RESTCONF PATCH request.
-    """
-
-    logger.info(
-        f"Making RESTCONF PATCH request to path: {path} with body: {json.dumps(json_body)}"
-    )
-
-    return httpx.patch(
         f"{_args.restconf_url}{path}",
         headers={"Content-Type": "application/yang-data+json"},
         json=json_body,
@@ -149,29 +129,6 @@ def fetch_config() -> str:
     except Exception as e:
         logger.error(f"Error fetching config from {_args.restconf_url}: {e}")
         return f"Error fetching config: {e}"
-
-
-@mcp.tool()
-def write_config(config: dict) -> str:
-    """
-    Write configuration to the device using RESTCONF. The config should be
-    written using a PATCH request to the appropriate RESTCONF endpoint,
-    structured according to the device's YANG models.
-    """
-
-    if not _config_url:
-        return "No RESTCONF URL set. Use fetch_config to load from a device first."
-
-    try:
-        response = _restconf_patch("/data", config)
-        response.raise_for_status()
-
-        logger.info("Configuration written successfully")
-
-        return "Configuration written successfully."
-    except Exception as e:
-        logger.error(f"Error writing config to {_config_url}: {e}")
-        return f"Error writing config: {e}"
 
 
 @mcp.tool()
